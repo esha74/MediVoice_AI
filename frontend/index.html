@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediVoice – AI Medical Report Generator</title>
+  <meta name="description" content="Convert doctor's spoken notes into structured medical reports instantly using AI powered by Whisper and Gemini." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── Animated background ──────────────────────────────────────── -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ── Header ───────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <span class="brand-name">MediVoice <span class="brand-ai">AI</span></span>
+      </div>
+      <div class="header-status" id="apiStatus">
+        <span class="status-dot"></span>
+        <span class="status-text">Checking system…</span>
+      </div>
+    </div>
+    <!-- Clinical Engine badge (shown after health check) -->
+    <div id="engineBadge" class="engine-badge hidden"></div>
+  </header>
+
+  <!-- ── Main Content ─────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Hero section -->
+    <section class="hero">
+      <h1 class="hero-title">
+        Voice&nbsp;<span class="gradient-text">→</span>&nbsp;Medical Report
+      </h1>
+      <p class="hero-sub">
+        Speak freely — AI converts your words into a complete,&nbsp;structured clinical report.
+      </p>
+    </section>
+
+    <!-- ── Input Panel ────────────────────────────────────────────── -->
+    <div class="panels">
+      <div class="card input-card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+            Voice Input
+          </h2>
+        </div>
+
+        <!-- Record Button -->
+        <div class="record-area">
+          <button id="recordBtn" class="record-btn" title="Click to start recording">
+            <span class="record-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+            </span>
+            <span id="recordLabel">Start Recording</span>
+          </button>
+          <div class="visualizer-wrap">
+            <canvas id="visualizer" width="280" height="60"></canvas>
+          </div>
+          <div id="timerDisplay" class="timer hidden">⏱ <span id="timerVal">0:00</span></div>
+        </div>
+
+        <!-- OR divider -->
+        <div class="or-divider"><span>or upload audio</span></div>
+
+        <!-- File Upload -->
+        <label class="upload-area" id="uploadArea" for="audioFile">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span id="uploadLabel">Drop audio file or click to browse</span>
+          <span class="upload-hint">WAV · MP3 · WebM · M4A · FLAC</span>
+          <input type="file" id="audioFile" accept="audio/*" hidden />
+        </label>
+
+        <!-- Transcription area -->
+        <div class="section-label">Transcription</div>
+        <textarea
+          id="transcriptionText"
+          class="transcript-box"
+          placeholder="Transcription will appear here after recording or uploading audio…"
+          rows="5"
+        ></textarea>
+
+        <!-- Action Buttons -->
+        <div class="action-row">
+          <button id="transcribeBtn" class="btn btn-secondary" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Transcribe Only
+          </button>
+          <button id="generateBtn" class="btn btn-primary" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Generate Report
+          </button>
+        </div>
+
+        <!-- Or from text directly -->
+        <div class="or-divider"><span>or type / paste manually</span></div>
+        <button id="generateFromTextBtn" class="btn btn-outline w-full">
+          Generate report from text above
+        </button>
+      </div>
+
+      <!-- ── Report Panel ──────────────────────────────────────────── -->
+      <div class="card report-card" id="reportCard">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="13" y2="17" />
+            </svg>
+            Medical Report
+          </h2>
+          <div id="reportActions" class="report-actions hidden">
+            <button id="printBtn" class="btn-icon-only" title="Print report">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+              </svg>
+            </button>
+            <button id="copyBtn" class="btn-icon-only" title="Copy JSON">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading skeleton -->
+        <div id="loadingSkeleton" class="skeleton-wrap hidden">
+          <div class="skeleton-pulse header-skel"></div>
+          <div class="skeleton-grid">
+            <div class="skeleton-pulse"></div>
+            <div class="skeleton-pulse"></div>
+            <div class="skeleton-pulse"></div>
+            <div class="skeleton-pulse"></div>
+          </div>
+          <div class="skeleton-pulse long-skel"></div>
+          <div class="skeleton-pulse long-skel"></div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <p class="empty-title">No report yet</p>
+          <p class="empty-sub">Record or upload audio and click <strong>Generate Report</strong></p>
+        </div>
+
+        <!-- Report content -->
+        <div id="reportContent" class="report-content hidden"></div>
+      </div>
+    </div>
+
+
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Print template (hidden) -->
+  <div id="printArea" class="hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
